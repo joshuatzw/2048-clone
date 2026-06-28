@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Workout Timer</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: #111827;
+      color: #f9fafb;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.4s ease;
+    }
+
+    body.done {
+      background: #00e676;
+      color: #003300;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 420px;
+      padding: 2rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2rem;
+    }
+
+    h1 {
+      font-size: 1.4rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      opacity: 0.7;
+    }
+
+    /* Phase indicator */
+    .phases {
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    .phase-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #374151;
+      transition: background 0.3s;
+    }
+
+    .phase-dot.active { background: #60a5fa; }
+    .phase-dot.complete { background: #34d399; }
+
+    /* Phase label */
+    .phase-label {
+      font-size: 1rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: #93c5fd;
+      min-height: 1.5rem;
+      transition: color 0.3s;
+    }
+
+    body.done .phase-label { color: #003300; }
+
+    /* Ring + countdown */
+    .ring-wrap {
+      position: relative;
+      width: 240px;
+      height: 240px;
+    }
+
+    .ring-svg {
+      transform: rotate(-90deg);
+      width: 100%;
+      height: 100%;
+    }
+
+    .ring-bg {
+      fill: none;
+      stroke: #1f2937;
+      stroke-width: 12;
+    }
+
+    .ring-progress {
+      fill: none;
+      stroke: #60a5fa;
+      stroke-width: 12;
+      stroke-linecap: round;
+      transition: stroke-dashoffset 0.9s linear, stroke 0.4s;
+    }
+
+    body.done .ring-progress { stroke: #003300; }
+
+    .countdown {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.2rem;
+    }
+
+    .time-display {
+      font-size: 3.5rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+    }
+
+    .time-total {
+      font-size: 0.85rem;
+      opacity: 0.45;
+    }
+
+    /* Settings */
+    .settings {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #1f2937;
+      border-radius: 12px;
+      padding: 0.75rem 1rem;
+    }
+
+    .setting-row label {
+      font-size: 0.9rem;
+      opacity: 0.8;
+    }
+
+    .setting-row .badge {
+      font-size: 0.7rem;
+      background: #374151;
+      padding: 2px 8px;
+      border-radius: 99px;
+      margin-left: 0.5rem;
+      opacity: 0.6;
+    }
+
+    .spin-control {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .spin-btn {
+      width: 32px;
+      height: 32px;
+      border: none;
+      border-radius: 8px;
+      background: #374151;
+      color: #f9fafb;
+      font-size: 1.1rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s;
+    }
+
+    .spin-btn:hover:not(:disabled) { background: #4b5563; }
+    .spin-btn:disabled { opacity: 0.3; cursor: default; }
+
+    .spin-value {
+      width: 3ch;
+      text-align: center;
+      font-size: 1rem;
+      font-weight: 600;
+    }
+
+    /* Buttons */
+    .controls {
+      display: flex;
+      gap: 1rem;
+    }
+
+    .btn {
+      padding: 0.75rem 2rem;
+      border: none;
+      border-radius: 12px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.1s, opacity 0.15s;
+    }
+
+    .btn:active { transform: scale(0.96); }
+
+    .btn-start {
+      background: #3b82f6;
+      color: #fff;
+      flex: 1;
+    }
+
+    .btn-start:hover { background: #2563eb; }
+
+    .btn-reset {
+      background: #374151;
+      color: #f9fafb;
+    }
+
+    .btn-reset:hover { background: #4b5563; }
+
+    body.done .btn-start { background: #003300; color: #00e676; }
+    body.done .btn-reset { background: #00b84a; color: #003300; }
+
+    /* Done overlay message */
+    .done-msg {
+      display: none;
+      font-size: 2.5rem;
+      font-weight: 800;
+      text-align: center;
+      letter-spacing: -0.01em;
+      animation: pulse 0.8s ease-in-out infinite alternate;
+    }
+
+    body.done .done-msg { display: block; }
+    body.done .ring-wrap { display: none; }
+    body.done .phase-label { display: none; }
+    body.done .phases { display: none; }
+
+    @keyframes pulse {
+      from { transform: scale(1); }
+      to   { transform: scale(1.06); }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Workout Timer</h1>
+
+    <div class="phases">
+      <div class="phase-dot" id="dot0"></div>
+      <div class="phase-dot" id="dot1"></div>
+      <div class="phase-dot" id="dot2"></div>
+    </div>
+
+    <div class="phase-label" id="phaseLabel">Ready</div>
+
+    <div class="done-msg">TIME TO GO!</div>
+
+    <div class="ring-wrap">
+      <svg class="ring-svg" viewBox="0 0 100 100">
+        <circle class="ring-bg" cx="50" cy="50" r="44"/>
+        <circle class="ring-progress" id="ringProgress" cx="50" cy="50" r="44"/>
+      </svg>
+      <div class="countdown">
+        <div class="time-display" id="timeDisplay">00:00</div>
+        <div class="time-total" id="timeTotal"></div>
+      </div>
+    </div>
+
+    <div class="settings">
+      <div class="setting-row">
+        <span>
+          <label>Pre-workout break</label>
+          <span class="badge">min</span>
+        </span>
+        <div class="spin-control">
+          <button class="spin-btn" id="breakDown">-</button>
+          <span class="spin-value" id="breakVal">1</span>
+          <button class="spin-btn" id="breakUp">+</button>
+        </div>
+      </div>
+      <div class="setting-row">
+        <span>
+          <label>Workout window</label>
+          <span class="badge">min</span>
+        </span>
+        <div class="spin-control">
+          <button class="spin-btn" id="workoutDown">-</button>
+          <span class="spin-value" id="workoutVal">5</span>
+          <button class="spin-btn" id="workoutUp">+</button>
+        </div>
+      </div>
+      <div class="setting-row" style="opacity:0.5;">
+        <span>
+          <label>Cool-down break</label>
+          <span class="badge">min</span>
+        </span>
+        <span style="font-weight:600;">2</span>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button class="btn btn-reset" id="resetBtn">Reset</button>
+      <button class="btn btn-start" id="startBtn">Start</button>
+    </div>
+  </div>
+
+  <script>
+    const CIRCUMFERENCE = 2 * Math.PI * 44;
+
+    const phases = [
+      { label: 'Pre-workout Break', color: '#60a5fa', key: 'break' },
+      { label: 'Workout',           color: '#f87171', key: 'workout' },
+      { label: 'Cool-down Break',   color: '#a78bfa', key: 'cooldown' },
+    ];
+
+    let breakMins   = 1;
+    let workoutMins = 5;
+    const COOLDOWN_SECS = 120;
+
+    let currentPhase = 0;
+    let secondsLeft  = 0;
+    let totalSecs    = 0;
+    let running      = false;
+    let intervalId   = null;
+
+    const startBtn     = document.getElementById('startBtn');
+    const resetBtn     = document.getElementById('resetBtn');
+    const timeDisplay  = document.getElementById('timeDisplay');
+    const timeTotal    = document.getElementById('timeTotal');
+    const phaseLabel   = document.getElementById('phaseLabel');
+    const ringProgress = document.getElementById('ringProgress');
+    const breakVal     = document.getElementById('breakVal');
+    const workoutVal   = document.getElementById('workoutVal');
+
+    ringProgress.style.strokeDasharray = CIRCUMFERENCE;
+
+    function phaseDuration(index) {
+      if (index === 0) return breakMins * 60;
+      if (index === 1) return workoutMins * 60;
+      return COOLDOWN_SECS;
+    }
+
+    function fmt(s) {
+      const m = Math.floor(s / 60).toString().padStart(2, '0');
+      const sec = (s % 60).toString().padStart(2, '0');
+      return `${m}:${sec}`;
+    }
+
+    function updateRing() {
+      const progress = totalSecs > 0 ? secondsLeft / totalSecs : 1;
+      ringProgress.style.strokeDashoffset = CIRCUMFERENCE * (1 - progress);
+      ringProgress.style.stroke = phases[currentPhase].color;
+    }
+
+    function updateDots() {
+      for (let i = 0; i < 3; i++) {
+        const dot = document.getElementById(`dot${i}`);
+        dot.className = 'phase-dot';
+        if (i < currentPhase)  dot.classList.add('complete');
+        if (i === currentPhase) dot.classList.add('active');
+      }
+    }
+
+    function setDisplay() {
+      timeDisplay.textContent = fmt(secondsLeft);
+      timeTotal.textContent   = totalSecs > 0 ? `/ ${fmt(totalSecs)}` : '';
+      phaseLabel.textContent  = phases[currentPhase].label;
+      updateRing();
+      updateDots();
+    }
+
+    function initPhase(index) {
+      currentPhase = index;
+      totalSecs    = phaseDuration(index);
+      secondsLeft  = totalSecs;
+      setDisplay();
+    }
+
+    function tick() {
+      if (secondsLeft > 0) {
+        secondsLeft--;
+        setDisplay();
+      } else {
+        if (currentPhase < 2) {
+          initPhase(currentPhase + 1);
+        } else {
+          finish();
+        }
+      }
+    }
+
+    function finish() {
+      clearInterval(intervalId);
+      running = false;
+      document.body.classList.add('done');
+      startBtn.textContent = 'Start';
+      disableSettings(false);
+    }
+
+    function start() {
+      if (document.body.classList.contains('done')) return;
+      running = true;
+      startBtn.textContent = 'Pause';
+      disableSettings(true);
+      intervalId = setInterval(tick, 1000);
+    }
+
+    function pause() {
+      running = false;
+      startBtn.textContent = 'Resume';
+      clearInterval(intervalId);
+    }
+
+    function reset() {
+      clearInterval(intervalId);
+      running = false;
+      document.body.classList.remove('done');
+      startBtn.textContent = 'Start';
+      disableSettings(false);
+      initPhase(0);
+      ringProgress.style.strokeDashoffset = 0;
+      phaseLabel.textContent = 'Ready';
+      timeDisplay.textContent = fmt(phaseDuration(0));
+      timeTotal.textContent = '';
+      for (let i = 0; i < 3; i++) {
+        document.getElementById(`dot${i}`).className = 'phase-dot';
+      }
+      secondsLeft = 0;
+      totalSecs   = 0;
+    }
+
+    function disableSettings(disabled) {
+      ['breakDown','breakUp','workoutDown','workoutUp'].forEach(id => {
+        document.getElementById(id).disabled = disabled;
+      });
+    }
+
+    startBtn.addEventListener('click', () => {
+      if (document.body.classList.contains('done')) return;
+      if (!running) {
+        if (secondsLeft === 0) initPhase(0);
+        start();
+      } else {
+        pause();
+      }
+    });
+
+    resetBtn.addEventListener('click', reset);
+
+    function makeSpin(downId, upId, valId, getter, setter, min, max) {
+      document.getElementById(downId).addEventListener('click', () => {
+        if (getter() > min) { setter(getter() - 1); document.getElementById(valId).textContent = getter(); }
+      });
+      document.getElementById(upId).addEventListener('click', () => {
+        if (getter() < max) { setter(getter() + 1); document.getElementById(valId).textContent = getter(); }
+      });
+    }
+
+    makeSpin('breakDown', 'breakUp', 'breakVal',
+      () => breakMins, v => { breakMins = v; }, 1, 30);
+
+    makeSpin('workoutDown', 'workoutUp', 'workoutVal',
+      () => workoutMins, v => { workoutMins = v; }, 1, 120);
+
+    // Initial display
+    timeDisplay.textContent = fmt(breakMins * 60);
+    ringProgress.style.strokeDashoffset = 0;
+  </script>
+</body>
+</html>
