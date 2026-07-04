@@ -1,29 +1,64 @@
 <!DOCTYPE html>
-
-<html lang="en" dir="ltr">
+<html lang="zh-CN" dir="ltr">
   <head>
+    <meta charset="utf-8">
+    <title>每日成语 · Chengyu of the Day</title>
+    <meta name="description" content="A fun children's app for learning Chinese idioms (成语) with pinyin and origin stories.">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,100;0,400;1,700&family=Ubuntu:wght@500&display=swap" rel="stylesheet">
-    <meta charset="utf-8">
-    <title>2048 Clone</title>
-    <meta name="description" content="">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="./style.css">
     <script src="app.js" charset="utf-8"></script>
   </head>
   <body>
- <div class="main-container"> 
-    <div class="score-container">
-      <div class="score-title">score</div>
-      <span id="score">0</span>
+    <div class="page">
+      <header class="header">
+        <h1 class="site-title">🏮 每日成语 🏮</h1>
+        <p class="site-subtitle">Chengyu of the Day · Fun Chinese Idioms for Kids</p>
+      </header>
+
+      <div class="date-row">
+        <span id="date-label" class="date-label"></span>
+        <span id="today-badge" class="today-badge">✨ 今日成语 Today ✨</span>
+      </div>
+
+      <main id="card" class="card">
+        <div id="emoji" class="emoji">🐍</div>
+
+        <h2 id="hanzi" class="hanzi">画蛇添足</h2>
+        <p id="pinyin" class="pinyin">huà shé tiān zú</p>
+        <p id="literal" class="literal"></p>
+
+        <div class="meaning-box">
+          <div class="section-label">💡 What it means</div>
+          <p id="meaning" class="meaning"></p>
+          <p id="meaning-zh" class="meaning-zh"></p>
+        </div>
+
+        <div class="story-box">
+          <div class="section-label">📖 The Story · 来历</div>
+          <p id="story" class="story"></p>
+          <p id="story-en" class="story-en"></p>
+        </div>
+      </main>
+
+      <nav class="controls">
+        <button id="prev-btn" class="nav-btn" aria-label="Previous">◀</button>
+        <span id="counter" class="counter">1 / 10</span>
+        <button id="next-btn" class="nav-btn" aria-label="Next">▶</button>
+      </nav>
+
+      <div class="extra-controls">
+        <button id="today-btn" class="pill-btn">📅 Today</button>
+        <button id="random-btn" class="pill-btn">🎲 Surprise me</button>
+      </div>
+
+      <div id="dots" class="dots"></div>
+
+      <footer class="footer">
+        Learn a new 成语 every day! · Use ◀ ▶ arrow keys to explore.
+      </footer>
     </div>
-
-    <div id="result">
-
-    </div>
-
-    <div class="grid"> </div>
-  </div>
   </body>
 </html>
